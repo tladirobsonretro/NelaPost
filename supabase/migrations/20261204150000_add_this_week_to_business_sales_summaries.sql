@@ -85,5 +85,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_business_sales_summary(text, text) from public, anon;
+revoke all on function public.get_business_sales_summary(text, text) from public;
 grant execute on function public.get_business_sales_summary(text, text) to authenticated;
