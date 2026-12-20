@@ -13,7 +13,16 @@ export async function requireUser(){
  if(error||!data.user)throw new Error('Authentication required')
  return data.user
 }
-export async function installationId(){return (await requireUser()).id}
+export async function requireFullAppAccess(){
+ const supabase=await createSupabaseServerClient()
+ const {data,error}=await supabase.auth.getUser()
+ if(error||!data.user)throw new Error('Authentication required')
+ const {data:member,error:memberError}=await supabase.from('business_members').select('role').ilike('email',data.user.email||'').eq('active',true).limit(1).maybeSingle()
+ if(memberError)throw new Error('Could not verify account access')
+ if(['pos_operator','staff','viewer'].includes(member?.role||''))throw new Error('This account is limited to the business Point of Sale.')
+ return data.user
+}
+export async function installationId(){return (await requireFullAppAccess()).id}
 function secretKeyBytes(){const secret=process.env.TOKEN_ENCRYPTION_KEY;if(!secret)throw new Error('TOKEN_ENCRYPTION_KEY is not configured');return crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret))}
 function b64(bytes:ArrayBuffer|Uint8Array){return Buffer.from(bytes instanceof Uint8Array?bytes:new Uint8Array(bytes)).toString('base64url')}
 function unb64(value:string){return new Uint8Array(Buffer.from(value,'base64url'))}
