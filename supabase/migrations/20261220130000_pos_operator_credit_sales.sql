@@ -136,9 +136,9 @@ grant select, insert, update, delete on public.business_products, public.busines
 grant select on public.business_sales, public.business_expenses, public.business_cashups,
   public.business_invoices, public.business_external_sales_records, public.business_sale_payments to authenticated;
 
--- Existing sale writer is no longer callable directly. The wrapper performs the stock deduction
--- and the credit metadata update in one transaction under the authenticated caller's identity.
-revoke all on function public.complete_business_sale(text,text,text,jsonb,timestamptz) from public, anon, authenticated;
+-- The legacy sale RPC remains available to existing full-access members. POS Operators
+-- cannot use it because the sales and inventory RLS policies below deny their direct writes.
+-- The new UI uses record_business_sale to attach customer and payment metadata atomically.
 
 create or replace function public.record_business_sale(
   p_business_id text,
