@@ -358,3 +358,45 @@ begin
   );
 end;
 $$;
+
+
+-- POS-only accounts must not use the wider NelaPost social publishing workspace,
+-- even through direct Supabase requests that bypass the page navigation.
+create or replace function private.is_business_pos_limited_user()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, auth
+as $pos$
+  select exists (
+    select 1 from public.business_members m
+    where m.active = true
+      and lower(m.email) = lower(coalesce(auth.jwt()->>'email',''))
+      and m.role in ('pos_operator','staff','viewer')
+  );
+$pos$;
+
+drop policy if exists pos_limited_users_block_posts on public.posts;
+create policy pos_limited_users_block_posts on public.posts
+  as restrictive for all to authenticated
+  using (not private.is_business_pos_limited_user())
+  with check (not private.is_business_pos_limited_user());
+
+drop policy if exists pos_limited_users_block_post_targets on public.post_targets;
+create policy pos_limited_users_block_post_targets on public.post_targets
+  as restrictive for all to authenticated
+  using (not private.is_business_pos_limited_user())
+  with check (not private.is_business_pos_limited_user());
+
+drop policy if exists pos_limited_users_block_social_connections on public.social_connections;
+create policy pos_limited_users_block_social_connections on public.social_connections
+  as restrictive for all to authenticated
+  using (not private.is_business_pos_limited_user())
+  with check (not private.is_business_pos_limited_user());
+
+drop policy if exists pos_limited_users_block_media_bucket on storage.objects;
+create policy pos_limited_users_block_media_bucket on storage.objects
+  as restrictive for all to authenticated
+  using (bucket_id <> 'nelapost-media' or not private.is_business_pos_limited_user())
+  with check (bucket_id <> 'nelapost-media' or not private.is_business_pos_limited_user());
