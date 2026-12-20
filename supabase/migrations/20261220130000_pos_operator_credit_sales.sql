@@ -53,7 +53,7 @@ as $$
     select 1 from public.business_members m
     where m.business_id = p_business_id and m.active = true
       and lower(m.email) = lower(coalesce(auth.jwt()->>'email',''))
-      and m.role in ('owner','manager')
+      and m.role in ('owner','manager','staff','viewer')
   );
 $$;
 
@@ -164,7 +164,7 @@ declare
 begin
   if auth.uid() is null or not private.is_business_member(p_business_id) or not exists (
     select 1 from public.business_members m where m.business_id=p_business_id and m.active=true
-      and lower(m.email)=lower(coalesce(auth.jwt()->>'email','')) and m.role in ('owner','manager','staff','pos_operator')
+      and lower(m.email)=lower(coalesce(auth.jwt()->>'email','')) and m.role in ('owner','manager','staff','viewer','pos_operator')
   ) then
     raise exception 'You do not have permission to process POS sales for this business.';
   end if;
@@ -225,7 +225,7 @@ declare
 begin
   if auth.uid() is null or not private.is_business_member(p_business_id) or not exists (
     select 1 from public.business_members m where m.business_id=p_business_id and m.active=true
-      and lower(m.email)=lower(coalesce(auth.jwt()->>'email','')) and m.role in ('owner','manager','staff','pos_operator')
+      and lower(m.email)=lower(coalesce(auth.jwt()->>'email','')) and m.role in ('owner','manager','staff','viewer','pos_operator')
   ) then
     raise exception 'You do not have permission to collect POS payments for this business.';
   end if;
@@ -278,7 +278,7 @@ declare v_rows jsonb;
 begin
   if auth.uid() is null or not private.is_business_member(p_business_id) or not exists (
     select 1 from public.business_members m where m.business_id=p_business_id and m.active=true
-      and lower(m.email)=lower(coalesce(auth.jwt()->>'email','')) and m.role in ('owner','manager','staff','pos_operator')
+      and lower(m.email)=lower(coalesce(auth.jwt()->>'email','')) and m.role in ('owner','manager','staff','viewer','pos_operator')
   ) then
     raise exception 'You do not have permission to view customer balances for this business.';
   end if;
@@ -373,7 +373,7 @@ as $pos$
     select 1 from public.business_members m
     where m.active = true
       and lower(m.email) = lower(coalesce(auth.jwt()->>'email',''))
-      and m.role in ('pos_operator','staff','viewer')
+      and m.role = 'pos_operator'
   );
 $pos$;
 
