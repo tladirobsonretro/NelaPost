@@ -19,7 +19,7 @@ export async function requireFullAppAccess(){
  if(error||!data.user)throw new Error('Authentication required')
  const {data:member,error:memberError}=await supabase.from('business_members').select('role').ilike('email',data.user.email||'').eq('active',true).limit(1).maybeSingle()
  if(memberError)throw new Error('Could not verify account access')
- if(['pos_operator','staff','viewer'].includes(member?.role||''))throw new Error('This account is limited to the business Point of Sale.')
+ if(member?.role==='pos_operator')throw new Error('This account is limited to the business Point of Sale.')
  return data.user
 }
 export async function installationId(){return (await requireFullAppAccess()).id}
