@@ -22,7 +22,7 @@ export default function BusinessAccessGuard({children}:{children:React.ReactNode
     const {data:member,error:memberError}=await db.from('business_members').select('role').ilike('email',user.email||'').eq('active',true).limit(1).maybeSingle()
     if(!live)return
     if(memberError)throw memberError
-    const posOnly=['pos_operator','staff','viewer'].includes(member?.role||'')
+    const posOnly=member?.role==='pos_operator'
     if(posOnly&&pathname!=='/business'&&pathname!=='/business/'){
      router.replace('/business')
      return
