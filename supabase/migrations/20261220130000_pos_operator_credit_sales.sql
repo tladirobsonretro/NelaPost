@@ -10,7 +10,9 @@ alter table public.business_sales
   add column if not exists amount_paid numeric(12,2) not null default 0,
   add column if not exists created_by uuid default auth.uid();
 
-update public.business_sales set amount_paid = revenue where payment_status = 'paid' and amount_paid = 0 and revenue > 0;\n\nalter table public.business_sales drop constraint if exists business_sales_payment_status_check;
+update public.business_sales set amount_paid = revenue where payment_status = 'paid' and amount_paid = 0 and revenue > 0;
+
+alter table public.business_sales drop constraint if exists business_sales_payment_status_check;
 alter table public.business_sales add constraint business_sales_payment_status_check
   check (payment_status in ('unpaid','partially_paid','paid'));
 alter table public.business_sales drop constraint if exists business_sales_amount_paid_check;
