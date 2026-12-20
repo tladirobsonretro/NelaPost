@@ -273,7 +273,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = pg_catalog, public, private, auth
-as $
+as $fn$
 declare v_rows jsonb;
 begin
   if auth.uid() is null or not private.is_business_member(p_business_id) or not exists (
@@ -292,7 +292,7 @@ begin
   where s.business_id=p_business_id and s.status='completed' and s.payment_status<>'paid';
   return v_rows;
 end;
-$;
+$fn$;
 
 revoke all on function public.get_business_outstanding_sales(text) from public;
 grant execute on function public.get_business_outstanding_sales(text) to authenticated;
