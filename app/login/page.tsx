@@ -1,6 +1,6 @@
 'use client'
 
-import {FormEvent,useState} from 'react'
+import {FormEvent,useEffect,useState} from 'react'
 import {useRouter} from 'next/navigation'
 import {createClient} from '../../lib/supabase-browser'
 
@@ -20,6 +20,15 @@ export default function Login(){
  const [error,setError]=useState('')
  const [termsAccepted,setTermsAccepted]=useState(false)
  const [signupComplete,setSignupComplete]=useState(false)
+
+ useEffect(()=>{
+  const params=new URLSearchParams(window.location.search)
+  if(params.get('confirmed')==='1'){
+   setVerified(true)
+   setMessage('Email confirmed successfully. You can now sign in.')
+   window.history.replaceState({},'',window.location.pathname)
+  }
+ },[])
 
  const submit=async(e:FormEvent)=>{
   e.preventDefault();setBusy(true);setError('');setMessage('');setVerified(false);setSignupComplete(false)
