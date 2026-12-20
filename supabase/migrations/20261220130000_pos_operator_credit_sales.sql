@@ -112,7 +112,7 @@ grant select on public.business_sales, public.business_expenses, public.business
 
 -- Existing sale writer is no longer callable directly. The wrapper performs the stock deduction
 -- and the credit metadata update in one transaction under the authenticated caller's identity.
-revoke execute on function public.complete_business_sale(text,text,text,jsonb,timestamptz) from authenticated;
+revoke all on function public.complete_business_sale(text,text,text,jsonb,timestamptz) from public, anon, authenticated;
 
 create or replace function public.record_business_sale(
   p_business_id text,
@@ -136,8 +136,11 @@ declare
   v_paid numeric;
   v_status text;
 begin
-  if auth.uid() is null or not private.is_business_member(p_business_id) then
-    raise exception 'You do not have access to this business.';
+  if auth.uid() is null or not private.is_business_member(p_business_id) or not exists (
+    select 1 from public.business_members m where m.business_id=p_business_id and m.active=true
+      and lower(m.email)=lower(coalesce(auth.jwt()->>'email','')) and m.role in ('owner','manager','staff','pos_operator')
+  ) then
+    raise exception 'You do not have permission to process POS sales for this business.';
   end if;
   if p_amount_paid is not null and (p_amount_paid < 0 or p_amount_paid::text in ('NaN','Infinity','-Infinity')) then
     raise exception 'Payment received must be zero or more.';
@@ -194,8 +197,11 @@ declare
   v_new_paid numeric;
   v_new_status text;
 begin
-  if auth.uid() is null or not private.is_business_member(p_business_id) then
-    raise exception 'You do not have access to this business.';
+  if auth.uid() is null or not private.is_business_member(p_business_id) or not exists (
+    select 1 from public.business_members m where m.business_id=p_business_id and m.active=true
+      and lower(m.email)=lower(coalesce(auth.jwt()->>'email','')) and m.role in ('owner','manager','staff','pos_operator')
+  ) then
+    raise exception 'You do not have permission to collect POS payments for this business.';
   end if;
   if p_amount is null or p_amount <= 0 or p_amount::text in ('NaN','Infinity','-Infinity') then
     raise exception 'Enter a payment amount greater than zero.';
@@ -235,3 +241,33 @@ grant execute on function public.record_business_sale(text,text,text,jsonb,times
 grant execute on function public.record_business_sale_payment(text,uuid,numeric,text,text) to authenticated;
 
 grant select on public.business_sale_payments to authenticated;
+
+create or replace function public.get_business_outstanding_sales(p_business_id text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private, auth
+as $
+declare v_rows jsonb;
+begin
+  if auth.uid() is null or not private.is_business_member(p_business_id) or not exists (
+    select 1 from public.business_members m where m.business_id=p_business_id and m.active=true
+      and lower(m.email)=lower(coalesce(auth.jwt()->>'email','')) and m.role in ('owner','manager','staff','pos_operator')
+  ) then
+    raise exception 'You do not have permission to view customer balances for this business.';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',s.id,'staff_name',s.staff_name,'customer_name',s.customer_name,
+    'customer_phone',s.customer_phone,'revenue',s.revenue,'amount_paid',s.amount_paid,
+    'payment_status',s.payment_status,'created_at',s.created_at
+  ) order by s.created_at desc),'[]'::jsonb)
+  into v_rows
+  from public.business_sales s
+  where s.business_id=p_business_id and s.status='completed' and s.payment_status<>'paid';
+  return v_rows;
+end;
+$;
+
+revoke all on function public.get_business_outstanding_sales(text) from public;
+grant execute on function public.get_business_outstanding_sales(text) to authenticated;
+
