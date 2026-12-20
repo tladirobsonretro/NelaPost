@@ -1,5 +1,6 @@
 import './globals.css'
 import type { Metadata } from 'next'
+import BusinessAccessGuard from '../components/BusinessAccessGuard'
 
 const siteUrl = 'https://nelapost.onrender.com'
 const siteTitle = 'NelaPost | Practical Tools to Help You Grow'
@@ -36,5 +37,5 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({children}:{children:React.ReactNode}){
- return <html lang="en"><body>{children}</body></html>
+ return <html lang="en"><body><BusinessAccessGuard>{children}</BusinessAccessGuard></body></html>
 }
