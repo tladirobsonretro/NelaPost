@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { requireFullAppAccess } from '../../../../lib/server'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -17,6 +18,7 @@ type TailorCV = {
 }
 
 export async function POST(request: Request) {
+  try { await requireFullAppAccess() } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Access denied.' }, { status: 403 }) }
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     return NextResponse.json(

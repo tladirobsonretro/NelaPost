@@ -1,6 +1,8 @@
 import {NextResponse} from 'next/server'
 import {cookies} from 'next/headers'
+import {requireFullAppAccess} from '../../../../lib/server'
 export async function POST(request:Request){
+ try{await requireFullAppAccess()}catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Access denied.'},{status:403})}
  const token=(await cookies()).get('google_calendar_access_token')?.value
  if(!token)return NextResponse.json({error:'Connect Google Calendar first.'},{status:401})
  const body=await request.json()
