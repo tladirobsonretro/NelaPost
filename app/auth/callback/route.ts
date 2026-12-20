@@ -11,7 +11,7 @@ export async function GET(request:Request){
  if(error)return NextResponse.redirect(new URL('/login?error=Authentication+failed',url.origin))
  if(emailConfirmation){
   await supabase.auth.signOut()
-  return NextResponse.redirect(new URL('/email-confirmed',url.origin))
+  return NextResponse.redirect(new URL('/login?confirmed=1',url.origin))
  }
  return NextResponse.redirect(new URL('/',url.origin))
 }
