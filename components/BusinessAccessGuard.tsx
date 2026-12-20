@@ -17,8 +17,8 @@ export default function BusinessAccessGuard({children}:{children:React.ReactNode
     const db=createClient()
     const {data:{user},error:authError}=await db.auth.getUser()
     if(!live)return
-    if(authError)throw authError
     if(!user){setCheckedPath(pathname);return}
+    if(authError)throw authError
     const {data:member,error:memberError}=await db.from('business_members').select('role').ilike('email',user.email||'').eq('active',true).limit(1).maybeSingle()
     if(!live)return
     if(memberError)throw memberError
