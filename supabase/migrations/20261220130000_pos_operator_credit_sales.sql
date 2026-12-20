@@ -70,6 +70,30 @@ create policy business_staff_manager_write on public.business_staff
   for all to authenticated using (private.is_business_manager(business_id))
   with check (private.is_business_manager(business_id));
 
+
+-- Keep private sales evidence out of POS-only accounts.
+drop policy if exists "CornerCo members can view sales evidence" on storage.objects;
+drop policy if exists "CornerCo members can upload sales evidence" on storage.objects;
+drop policy if exists "CornerCo members can delete sales evidence" on storage.objects;
+create policy business_sales_evidence_manager_read on storage.objects
+  for select to authenticated using (
+    bucket_id='business-sales-evidence'
+    and (storage.foldername(name))[1]='cornerco'
+    and private.is_business_manager('cornerco')
+  );
+create policy business_sales_evidence_manager_insert on storage.objects
+  for insert to authenticated with check (
+    bucket_id='business-sales-evidence'
+    and (storage.foldername(name))[1]='cornerco'
+    and private.is_business_manager('cornerco')
+  );
+create policy business_sales_evidence_manager_delete on storage.objects
+  for delete to authenticated using (
+    bucket_id='business-sales-evidence'
+    and (storage.foldername(name))[1]='cornerco'
+    and private.is_business_manager('cornerco')
+  );
+
 -- Sales, expenses, cash-ups and invoices are private to owners/managers.
 drop policy if exists business_sales_member_access on public.business_sales;
 create policy business_sales_manager_access on public.business_sales
